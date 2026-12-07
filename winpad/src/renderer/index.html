@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WinPad — звуковой пульт для Discord</title>
+  <link rel="icon" type="image/png" href="../../assets/icon.png" />
+  <script src="web-bridge.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ═══ Title bar ═══ -->
+    <header class="titlebar">
+      <div class="titlebar-drag">
+        <img class="brand-icon" src="../../assets/icon.png" alt="WinPad" draggable="false" />
+        <div class="brand-text">
+          <span class="brand-name">WinPad</span>
+          <span class="brand-tag">звук там, где тебя слышат</span>
+        </div>
+        <span class="version-pill">v1.0.0</span>
+      </div>
+      <div class="caption-buttons">
+        <button class="caption-btn" id="btn-minimize" title="Свернуть" aria-label="Свернуть">
+          <svg viewBox="0 0 12 12" width="12" height="12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+        <button class="caption-btn" id="btn-maximize" title="Развернуть / Восстановить" aria-label="Развернуть">
+          <svg viewBox="0 0 12 12" width="12" height="12"><rect x="1.5" y="1.5" width="9" height="9" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
+        </button>
+        <button class="caption-btn caption-close" id="btn-close" title="Скрыть в трей" aria-label="Скрыть в трей">
+          <svg viewBox="0 0 12 12" width="12" height="12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ═══ Control deck ═══ -->
+    <div class="deck">
+      <form class="search" id="search-form" autocomplete="off">
+        <svg viewBox="0 0 20 20" width="17" height="17" fill="none"><circle cx="9" cy="9" r="6.4" stroke="currentColor" stroke-width="1.7"/><path d="M14 14l4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <input id="search-input" type="text" placeholder="Поиск звуков…  (Ctrl+F)" spellcheck="false" />
+        <kbd class="search-kbd">Ctrl F</kbd>
+      </form>
+
+      <div class="deck-group">
+        <label class="deck-label" for="output-select">Вывод звука</label>
+        <div class="select-wrap">
+          <select id="output-select" aria-label="Устройство вывода звука"></select>
+          <svg viewBox="0 0 16 16" width="14" height="14" class="select-chevron"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <button class="mic-toggle" id="mic-toggle" aria-pressed="false" title="Микшировать микрофон поверх звуков — чтобы тебя было слышно в Discord одновременно с саундпадом">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><rect x="7" y="1.5" width="6" height="10" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5a6.5 6.5 0 0 0 13 0M10 16v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="mic-toggle-text">Микрофон</span>
+        <span class="mic-dot" aria-hidden="true"></span>
+      </button>
+
+      <div class="deck-group master-volume">
+        <label class="deck-label" for="master-volume">Громкость мастер</label>
+        <div class="volume-row">
+          <svg viewBox="0 0 20 20" width="17" height="17" fill="none"><path d="M3 8v4h3.4L11 16V4L6.4 8H3z" fill="currentColor"/><path d="M14 7.5a4 4 0 0 1 0 5M16.5 5.5a7 7 0 0 1 0 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <input type="range" id="master-volume" min="0" max="100" step="1" />
+          <span class="volume-value" id="master-volume-value">85%</span>
+        </div>
+      </div>
+
+      <button class="stop-all-btn" id="stop-all" title="Остановить все звучащие звуки (Ctrl+Shift+Backspace)">
+        <svg viewBox="0 0 20 20" width="19" height="19" fill="none"><rect x="4" y="4" width="12" height="12" rx="2" fill="currentColor"/></svg>
+        СТОП ВСЁ
+        <kbd>Ctrl+Shift+⌫</kbd>
+      </button>
+
+      <button class="icon-btn ghost" id="open-settings" title="Настройки WinPad" aria-label="Настройки">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 13.5c.1-.5.1-1 .1-1.5s0-1-.1-1.5l2-1.5-2-3.4-2.3 1a8 8 0 0 0-2.6-1.5L14 2.5H10L9.5 5.6A8 8 0 0 0 7 7.1l-2.4-1-2 3.4 2 1.5a9 9 0 0 0 0 3l-2 1.5 2 3.4 2.4-1a8 8 0 0 0 2.6 1.5l.5 3.1h4l.5-3.1a8 8 0 0 0 2.6-1.5l2.3 1 2-3.4-2-1.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="add-sound-btn" id="import-sounds" title="Добавить свои аудиофайлы (mp3, wav, ogg…)">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><path d="M10 3v10m0-10L6.5 6.5M10 3l3.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 13.5v2a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        Добавить звук
+      </button>
+    </div>
+
+    <div class="body">
+      <!-- ═══ Sidebar ═══ -->
+      <aside class="sidebar">
+        <nav class="side-nav" aria-label="Разделы">
+          <button class="side-item active" data-view="all">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none"><rect x="2" y="2" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="2" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="2" y="11" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.6"/></svg>
+            <span>Все звуки</span><span class="count" id="count-all">0</span>
+          </button>
+          <button class="side-item" data-view="favorites">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none"><path d="M10 2.6l2.3 4.7 5.2.7-3.8 3.6.9 5.1L10 14.6l-4.6 2.4.9-5.1-3.8-3.6 5.2-.7L10 2.6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Избранное</span><span class="count" id="count-favorites">0</span>
+          </button>
+          <button class="side-item" data-view="history">
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none"><path d="M3.5 10a6.5 6.5 0 1 1 1.9 4.6M3.5 10H7m-3.5 0L5 6.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 6.8V10l2.2 1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>История</span><span class="count" id="count-history">0</span>
+          </button>
+        </nav>
+
+        <div class="side-section">
+          <div class="side-heading">
+            <span>Категории</span>
+            <button class="mini-btn" id="add-category" title="Новая категория" aria-label="Новая категория">+</button>
+          </div>
+          <div class="side-list" id="category-list"></div>
+        </div>
+
+        <div class="side-section">
+          <div class="side-heading">
+            <span>Плейлисты</span>
+            <button class="mini-btn" id="add-playlist" title="Новый плейлист" aria-label="Новый плейлист">+</button>
+          </div>
+          <div class="side-list" id="playlist-list"></div>
+        </div>
+
+        <div class="side-footer">
+          <button class="discord-help-btn" id="open-help">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18 18 0 0 1 4.5 2.2 16.6 16.6 0 0 0-14.6 0A18 18 0 0 1 9.2 4.2L8.6 3a19.8 19.8 0 0 0-4.9 1.4C.9 8.4.2 12.4.6 16.3a20 20 0 0 0 6 3l1-1.6a13 13 0 0 1-2-1c.2-.1.4-.3.6-.4a14.3 14.3 0 0 0 12.2 0l.6.4c-.6.4-1.3.7-2 1l1 1.6a20 20 0 0 0 6-3c.4-4.5-.7-8.4-3.5-11.9Z"/></svg>
+            <span>Как отправить звук<br>в Discord?</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- ═══ Sound board ═══ -->
+      <main class="board">
+        <div class="board-toolbar">
+          <div class="board-title">
+            <h1 id="view-title">Все звуки</h1>
+            <span class="board-sub" id="view-sub">12 звуков · 0 воспроизведений</span>
+          </div>
+          <div class="board-tools">
+            <div class="playlist-actions" id="playlist-actions" hidden>
+              <button class="chip-btn accent" id="playlist-play-all">
+                <svg viewBox="0 0 16 16" width="13" height="13"><path d="M4 3l9 5-9 5z" fill="currentColor"/></svg>
+                Проиграть все
+              </button>
+              <button class="chip-btn" id="playlist-rename">Переименовать</button>
+              <button class="chip-btn danger" id="playlist-delete">Удалить</button>
+            </div>
+            <button class="chip-btn" id="clear-history" hidden>Очистить историю</button>
+            <label class="sort-wrap">
+              <span>Сортировка</span>
+              <select id="sort-select" aria-label="Сортировка звуков">
+                <option value="created-desc">Сначала новые</option>
+                <option value="name-asc">По алфавиту (А→Я)</option>
+                <option value="plays-desc">По воспроизведениям</option>
+                <option value="category">По категориям</option>
+              </select>
+            </label>
+            <div class="view-toggle" role="group" aria-label="Вид сетки">
+              <button id="view-grid" class="active" title="Сетка" aria-label="Сетка">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none"><rect x="1.5" y="1.5" width="5.4" height="5.4" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9.1" y="1.5" width="5.4" height="5.4" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1.5" y="9.1" width="5.4" height="5.4" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9.1" y="9.1" width="5.4" height="5.4" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+              </button>
+              <button id="view-list" title="Список" aria-label="Список">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="none"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sound-grid" id="sound-grid" role="list"></div>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <svg viewBox="0 0 96 96" width="88" height="88" fill="none" aria-hidden="true"><rect x="8" y="8" width="80" height="80" rx="18" stroke="currentColor" stroke-width="2.5" stroke-opacity=".25"/><path d="M30 46v10M40 38v22M50 28v40M60 38v22M70 46v10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-opacity=".5"/></svg>
+          <h2>Здесь пока пусто</h2>
+          <p>Добавь свои аудиофайлы — mp3, wav, ogg —<br>и они появятся на этой панели.</p>
+          <button class="add-sound-btn big" id="empty-import">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><path d="M10 3v10m0-10L6.5 6.5M10 3l3.5 3.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 13.5v2a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+            Добавить первый звук
+          </button>
+        </div>
+      </main>
+    </div>
+
+    <!-- ═══ Status bar ═══ -->
+    <footer class="statusbar">
+      <span class="status-item" id="status-device" title="Куда сейчас уходит звук WinPad">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M2 6.5v3h2.7L9 13V3L4.7 6.5H2z" fill="currentColor"/><path d="M11.5 6a3 3 0 0 1 0 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span id="status-device-name">Устройство по умолчанию</span>
+      </span>
+      <span class="status-sep">·</span>
+      <span class="status-item" id="status-route-hint">Выбери «CABLE Input», чтобы звук попал в Discord</span>
+      <span class="status-spacer"></span>
+      <span class="status-item" id="status-totals">0 звуков · 0 воспроизведений</span>
+    </footer>
+  </div>
+
+  <!-- ═══ Drop overlay ═══ -->
+  <div class="drop-overlay" id="drop-overlay" hidden>
+    <div class="drop-zone">
+      <svg viewBox="0 0 48 48" width="64" height="64" fill="none"><path d="M24 8v22m0-22l-8.5 8.5M24 8l8.5 8.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 31v5a4.5 4.5 0 0 0 4.5 4.5h21A4.5 4.5 0 0 0 39 36v-5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      <p>Отпусти файлы — WinPad добавит их на панель</p>
+      <span>mp3 · wav · ogg · m4a · flac</span>
+    </div>
+  </div>
+
+  <!-- ═══ Sound editor ═══ -->
+  <dialog class="modal" id="editor-modal" aria-labelledby="editor-title">
+    <form method="dialog" class="modal-card" id="editor-form">
+      <div class="modal-head">
+        <h2 id="editor-title">Настройка звука</h2>
+        <button type="button" class="icon-btn" id="editor-close" aria-label="Закрыть"><svg viewBox="0 0 16 16" width="17" height="17"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Название</span>
+          <input type="text" id="editor-name" maxlength="80" required />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Категория</span>
+            <input type="text" id="editor-category" maxlength="40" list="category-suggestions" placeholder="Например: Мемы" />
+            <datalist id="category-suggestions"></datalist>
+          </label>
+        </div>
+        <div class="field">
+          <span>Цвет кнопки</span>
+          <div class="color-swatches" id="editor-colors"></div>
+        </div>
+        <label class="field">
+          <span>Громкость этого звука — <output id="editor-volume-value">100%</output></span>
+          <input type="range" id="editor-volume" min="10" max="150" step="5" />
+        </label>
+        <div class="field">
+          <span>Глобальная горячая клавиша</span>
+          <div class="hotkey-row">
+            <button type="button" class="hotkey-capture" id="editor-hotkey">Не назначена</button>
+            <button type="button" class="chip-btn" id="editor-hotkey-clear">Очистить</button>
+          </div>
+          <p class="field-hint">Сработает даже когда Discord или игра в фокусе — в духе Soundpad.</p>
+        </div>
+        <div class="field-grid-2">
+          <label class="field">
+            <span>Обрезка: начало (с)</span>
+            <input type="number" id="editor-trim-start" min="0" step="0.1" placeholder="0" />
+          </label>
+          <label class="field">
+            <span>Обрезка: конец (с, 0 = до конца)</span>
+            <input type="number" id="editor-trim-end" min="0" step="0.1" placeholder="0" />
+          </label>
+        </div>
+        <div class="field-grid-2">
+          <label class="field">
+            <span>Затухание вначале — <output id="editor-fade-in-value">0 мс</output></span>
+            <input type="range" id="editor-fade-in" min="0" max="500" step="10" />
+          </label>
+          <label class="field">
+            <span>Затухание в конце — <output id="editor-fade-out-value">0 мс</output></span>
+            <input type="range" id="editor-fade-out" min="0" max="500" step="10" />
+          </label>
+        </div>
+        <button type="button" class="chip-btn danger subtle" id="editor-delete">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M2.5 4h11M6.5 4V2.5h3V4M4 4l.8 9.5a1.5 1.5 0 0 0 1.5 1.4h3.4a1.5 1.5 0 0 0 1.5-1.4L12 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Удалить этот звук из библиотеки
+        </button>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="chip-btn" id="editor-cancel">Отмена</button>
+        <button type="submit" class="chip-btn accent" id="editor-save">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ═══ Settings ═══ -->
+  <dialog class="modal" id="settings-modal" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settings-title">Настройки WinPad</h2>
+        <button type="button" class="icon-btn" id="settings-close" aria-label="Закрыть"><svg viewBox="0 0 16 16" width="17" height="17"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-group">
+          <h3>Поведение</h3>
+          <label class="switch-row"><input type="checkbox" id="settings-hotkeys" /><span class="switch"></span><span class="switch-text"><b>Глобальные горячие клавиши</b><small>Звуки играют по хоткеям даже в полный экран</small></span></label>
+          <label class="switch-row"><input type="checkbox" id="settings-autostart" /><span class="switch"></span><span class="switch-text"><b>Запускать вместе с Windows</b><small>WinPad будет в трее сразу после входа в систему</small></span></label>
+          <label class="switch-row electron-only"><input type="checkbox" id="settings-close-tray" /><span class="switch"></span><span class="switch-text"><b>Сворачивать в трей вместо выхода</b><small>Крестик прячет окно; «Выход» — в меню трея</small></span></label>
+          <label class="switch-row electron-only"><input type="checkbox" id="settings-always-on-top" /><span class="switch"></span><span class="switch-text"><b>Поверх всех окон</b><small>Звуковая панель всегда видна, даже в игре в оконном режиме</small></span></label>
+        </div>
+
+        <div class="settings-group">
+          <h3>Микрофон</h3>
+          <label class="switch-row"><input type="checkbox" id="settings-mic-mix" /><span class="switch"></span><span class="switch-text"><b>Микшировать микрофон</b><small>Твой голос и звуки WinPad уходят в Discord одновременно</small></span></label>
+          <label class="field">
+            <span>Громкость микрофона в миксе — <output id="settings-mic-gain-value">80%</output></span>
+            <input type="range" id="settings-mic-gain" min="0" max="150" step="5" />
+          </label>
+        </div>
+
+        <div class="settings-group">
+          <h3>Служебные горячие клавиши</h3>
+          <div class="hotkey-setting"><span>Остановить все</span><button type="button" class="hotkey-capture small" data-setting-hotkey="stopAllHotkey">Ctrl+Shift+Backspace</button></div>
+          <div class="hotkey-setting"><span>Громкость мастер +</span><button type="button" class="hotkey-capture small" data-setting-hotkey="volumeUpHotkey">Ctrl+Shift+Up</button></div>
+          <div class="hotkey-setting"><span>Громкость мастер −</span><button type="button" class="hotkey-capture small" data-setting-hotkey="volumeDownHotkey">Ctrl+Shift+Down</button></div>
+          <p class="field-hint" id="hotkey-conflicts" hidden></p>
+        </div>
+
+        <div class="settings-group">
+          <h3>Библиотека</h3>
+          <button type="button" class="chip-btn wide" id="open-sounds-folder">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3L8 4.8h4.5A1.5 1.5 0 0 1 14 6.3v5.2a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5v-7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            Открыть папку со звуками
+          </button>
+          <p class="field-hint">Импортированные файлы копируются в эту папку — библиотеку можно переносить целиком.</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="chip-btn accent" id="settings-done">Готово</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ═══ Help: routing into Discord ═══ -->
+  <dialog class="modal wide" id="help-modal" aria-labelledby="help-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="help-title">Звук WinPad в голосовом канале Discord — за 4 шага</h2>
+        <button type="button" class="icon-btn" id="help-close" aria-label="Закрыть"><svg viewBox="0 0 16 16" width="17" height="17"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="modal-body help-body">
+        <ol class="help-steps">
+          <li><b>Поставь виртуальный аудиокабель.</b> Бесплатный VB-CABLE с сайта VB-Audio — он создаёт устройство «CABLE Input» и «CABLE Output». Это то же самое, что Soundpad использует под капотом.
+            <button type="button" class="chip-btn accent inline" id="help-get-cable">Скачать VB-CABLE ↗</button>
+          </li>
+          <li><b>В WinPad выбери «CABLE Input»</b> в выпадающем списке «Вывод звука» сверху. Все звуки и (если включён) твой микрофон пойдут в кабель.</li>
+          <li><b>В Discord: Настройки пользователя → Голос и видео → Устройство ввода → «CABLE Output»</b>. Чувствительность — «По голосу» сдвинь в крайнее правое, либо используй шумоподавление «Krisp» выкл., если звуки обрезаются.</li>
+          <li><b>Включи «Микрофон» в WinPad</b> (кнопка над мастер-громкостью) — иначе в голосе будет слышен только саундпад, а не ты. Говоришь — тебя слышат, нажал кнопку — услышали мем. Как у Soundpad.</li>
+        </ol>
+        <div class="help-note">
+          <b>Тот же приём работает везде</b>, где можно выбрать устройство ввода: TeamSpeak 3/6, Zoom, Skype, OBS (захват аудио), игровые голосовые чаты (CS, Dota, Roblox), Streamlabs, любой VOIP-клиент.
+        </div>
+        <details class="help-troubleshoot">
+          <summary>Не работает? Проверь по списку</summary>
+          <ul>
+            <li>В «Звуки» Windows на вкладке «Запись» «CABLE Output» не отключён и не «устройство по умолчанию» случайно не переключили.</li>
+            <li>В WinPad в списке «Вывод звука» выбран именно <b>CABLE Input</b>, а не колонки.</li>
+            <li>В Discord выбран <b>CABLE Output</b>, а не физическая гарнитура.</li>
+            <li>В Discord выключены «Автоматическая настройка чувствительности» и включён ручной порог, иначе тихие звуки отсекаются.</li>
+            <li>Если после установки кабеля он не появился — перезагрузи ПК и открой WinPad заново.</li>
+          </ul>
+        </details>
+        <p class="help-legal">WinPad — независимая разработка и не является продуктом или «crack»-версией Soundpad от Helge Klein. Название и дизайн — собственные.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="chip-btn accent" id="help-done">Понятно</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ═══ Popover: new name ═══ -->
+  <dialog class="modal compact" id="name-modal" aria-labelledby="name-modal-title">
+    <form method="dialog" class="modal-card" id="name-form">
+      <div class="modal-head">
+        <h2 id="name-modal-title">Название</h2>
+        <button type="button" class="icon-btn" id="name-modal-close" aria-label="Закрыть"><svg viewBox="0 0 16 16" width="17" height="17"><path d="M2.5 2.5l11 11M13.5 2.5l-11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <label class="field"><span id="name-modal-label">Название</span><input type="text" id="name-modal-input" maxlength="48" required /></label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="chip-btn" id="name-modal-cancel">Отмена</button>
+        <button type="submit" class="chip-btn accent">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

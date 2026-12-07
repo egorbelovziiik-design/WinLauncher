@@ -1,0 +1,56 @@
+{
+  "name": "winpad",
+  "productName": "WinPad",
+  "version": "1.0.0",
+  "description": "WinPad — звуковой пульт для Discord, TeamSpeak, Zoom и игр. Свободная реализация в духе Soundpad.",
+  "main": "src/main.js",
+  "author": "WinLauncher",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icons": "python3 scripts/make_icon.py",
+    "sounds": "python3 scripts/make_default_sounds.py",
+    "dist": "electron-builder --win portable --x64",
+    "dist:dir": "electron-builder --win dir --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.winlauncher.winpad",
+    "productName": "WinPad",
+    "copyright": "WinPad",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**",
+      "assets/default-sounds/**",
+      "assets/icon.png",
+      "assets/icon-256.png",
+      "assets/tray.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "WinPad.exe"
+    }
+  },
+  "dependencies": {
+    "bun": "^1.4.5"
+  }
+}
